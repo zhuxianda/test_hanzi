@@ -1,0 +1,1127 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>汉字拆解游戏 - 学习偏旁部首</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            backdrop-filter: blur(10px);
+        }
+
+        .header {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+            color: white;
+            padding: 30px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: repeating-linear-gradient(
+                45deg,
+                transparent,
+                transparent 10px,
+                rgba(255, 255, 255, 0.1) 10px,
+                rgba(255, 255, 255, 0.1) 20px
+            );
+            animation: slide 20s linear infinite;
+        }
+
+        @keyframes slide {
+            0% { transform: translateX(-50px); }
+            100% { transform: translateX(50px); }
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            position: relative;
+            z-index: 2;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .header p {
+            font-size: 1.2em;
+            position: relative;
+            z-index: 2;
+            opacity: 0.9;
+        }
+
+        .game-area {
+            padding: 40px;
+        }
+
+        .input-section {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .input-group {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .input-field {
+            padding: 15px 25px;
+            font-size: 1.5em;
+            border: 3px solid #ddd;
+            border-radius: 15px;
+            text-align: center;
+            width: 200px;
+            transition: all 0.3s ease;
+            background: #ffffff;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            position: relative;
+            z-index: 10;
+        }
+
+        .input-field:focus {
+            outline: none;
+            border-color: #ff6b6b;
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(255, 107, 107, 0.3);
+        }
+
+        .difficulty-selector {
+            margin: 20px 0;
+        }
+
+        .difficulty-selector label {
+            font-weight: bold;
+            margin-right: 15px;
+            color: #555;
+        }
+
+        .difficulty-selector select {
+            padding: 10px 20px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            font-size: 1.1em;
+            background: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .difficulty-selector select:focus {
+            outline: none;
+            border-color: #ff6b6b;
+        }
+
+        .btn {
+            padding: 15px 30px;
+            font-size: 1.2em;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+            color: white;
+            box-shadow: 0 8px 15px rgba(255, 107, 107, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 25px rgba(255, 107, 107, 0.4);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #74b9ff, #0984e3);
+            color: white;
+            box-shadow: 0 8px 15px rgba(116, 185, 255, 0.3);
+        }
+
+        .btn-secondary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 25px rgba(116, 185, 255, 0.4);
+        }
+
+        .game-board {
+            display: none;
+            margin-top: 30px;
+        }
+
+        .target-char {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .target-char h2 {
+            font-size: 1.5em;
+            color: #555;
+            margin-bottom: 15px;
+        }
+
+        .char-display {
+            font-size: 6em;
+            font-weight: bold;
+            color: #ff6b6b;
+            text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.2);
+            margin: 20px 0;
+            font-family: 'STKaiti', 'KaiTi', serif;
+        }
+
+        .drop-zone {
+            background: linear-gradient(145deg, #f8f9fa, #e9ecef);
+            border: 3px dashed #6c757d;
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 30px;
+            min-height: 120px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            justify-content: center;
+            align-items: center;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .drop-zone.drag-over {
+            border-color: #ff6b6b;
+            background: linear-gradient(145deg, #fff5f5, #ffe6e6);
+            transform: scale(1.02);
+        }
+
+        .drop-zone h3 {
+            position: absolute;
+            top: 15px;
+            left: 20px;
+            color: #666;
+            font-size: 1.1em;
+            margin: 0;
+        }
+
+        .component-slot {
+            width: 80px;
+            height: 80px;
+            border: 2px solid #ddd;
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2em;
+            font-weight: bold;
+            background: white;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            position: relative;
+        }
+
+        .component-slot.filled {
+            background: linear-gradient(145deg, #d4edda, #c3e6cb);
+            border-color: #28a745;
+            color: #155724;
+            transform: scale(1.05);
+        }
+
+        .component-slot.drop-target {
+            border-color: #ff6b6b;
+            background: #fff5f5;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .component-pool {
+            background: linear-gradient(145deg, #e3f2fd, #bbdefb);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 30px;
+        }
+
+        .component-pool h3 {
+            color: #1565c0;
+            margin-bottom: 20px;
+            text-align: center;
+            font-size: 1.3em;
+        }
+
+        .components-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            justify-content: center;
+        }
+
+        .component-item {
+            width: 70px;
+            height: 70px;
+            background: linear-gradient(145deg, #ffffff, #f0f0f0);
+            border: 2px solid #2196f3;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8em;
+            font-weight: bold;
+            cursor: grab;
+            transition: all 0.3s ease;
+            color: #1565c0;
+            user-select: none;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .component-item:hover {
+            transform: translateY(-5px) scale(1.1);
+            box-shadow: 0 8px 16px rgba(33, 150, 243, 0.3);
+            border-color: #ff6b6b;
+            color: #ff6b6b;
+        }
+
+        .component-item:active {
+            cursor: grabbing;
+            transform: scale(0.95);
+        }
+
+        .component-item.dragging {
+            opacity: 0.5;
+            transform: rotate(5deg);
+        }
+
+        .control-buttons {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            margin-top: 30px;
+            flex-wrap: wrap;
+        }
+
+        .stats {
+            background: linear-gradient(145deg, #f8f9fa, #e9ecef);
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 30px;
+            display: flex;
+            justify-content: space-around;
+            text-align: center;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .stat-item {
+            flex: 1;
+            min-width: 120px;
+        }
+
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #ff6b6b;
+            display: block;
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 0.9em;
+            margin-top: 5px;
+        }
+
+        .message {
+            text-align: center;
+            padding: 20px;
+            border-radius: 15px;
+            margin: 20px 0;
+            font-size: 1.2em;
+            font-weight: bold;
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message.success {
+            background: linear-gradient(145deg, #d4edda, #c3e6cb);
+            color: #155724;
+            border: 2px solid #28a745;
+        }
+
+        .message.error {
+            background: linear-gradient(145deg, #f8d7da, #f5c6cb);
+            color: #721c24;
+            border: 2px solid #dc3545;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #ff6b6b;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .container {
+                margin: 10px;
+                border-radius: 15px;
+            }
+
+            .header h1 {
+                font-size: 2em;
+            }
+
+            .game-area {
+                padding: 20px;
+            }
+
+            .char-display {
+                font-size: 4em;
+            }
+
+            .input-field {
+                width: 150px;
+                font-size: 1.2em;
+            }
+
+            .component-item {
+                width: 60px;
+                height: 60px;
+                font-size: 1.5em;
+            }
+
+            .component-slot {
+                width: 70px;
+                height: 70px;
+                font-size: 1.5em;
+            }
+        }
+
+        /* 辅助功能 */
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+
+        /* 自定义滚动条 */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(135deg, #ee5a24, #d63031);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>🎯 汉字拆解游戏</h1>
+            <p>学习偏旁部首，掌握汉字结构</p>
+        </header>
+
+        <main class="game-area">
+            <!-- 输入区域 -->
+            <section class="input-section">
+                <div class="input-group">
+                    <input type="text" 
+                           id="charInput" 
+                           class="input-field" 
+                           placeholder="请输入一个汉字"
+                           maxlength="1"
+                           autocomplete="off"
+                           style="pointer-events: auto !important; user-select: auto !important;">
+                    <button id="startBtn" class="btn btn-primary">开始游戏</button>
+                </div>
+
+
+
+                <button id="randomBtn" class="btn btn-secondary">随机选择汉字</button>
+            </section>
+
+            <!-- 加载提示 -->
+            <div id="loading" class="loading">
+                <div class="spinner"></div>
+                <p>正在加载汉字数据...</p>
+            </div>
+
+            <!-- 消息提示 -->
+            <div id="message" class="message"></div>
+
+            <!-- 游戏板 -->
+            <section id="gameBoard" class="game-board">
+                <!-- 目标汉字显示 -->
+                <div class="target-char">
+                    <h2>请将下面的偏旁部首拖拽到正确的位置</h2>
+                    <div id="targetChar" class="char-display">好</div>
+                </div>
+
+                <!-- 拖拽目标区域 -->
+                <div id="dropZone" class="drop-zone">
+                    <h3>拖拽区域</h3>
+                    <!-- 动态生成拖拽位置 -->
+                </div>
+
+                <!-- 偏旁部首池 -->
+                <div class="component-pool">
+                    <h3>偏旁部首</h3>
+                    <div id="componentGrid" class="components-grid">
+                        <!-- 动态生成偏旁部首 -->
+                    </div>
+                </div>
+
+                <!-- 控制按钮 -->
+                <div class="control-buttons">
+                    <button id="submitBtn" class="btn btn-primary">提交答案</button>
+                    <button id="resetBtn" class="btn btn-secondary">重新开始</button>
+                    <button id="hintBtn" class="btn btn-secondary">获取提示</button>
+                </div>
+            </section>
+
+            <!-- 统计信息 -->
+            <section class="stats">
+                <div class="stat-item">
+                    <span id="scoreValue" class="stat-value">0</span>
+                    <div class="stat-label">得分</div>
+                </div>
+                <div class="stat-item">
+                    <span id="correctValue" class="stat-value">0</span>
+                    <div class="stat-label">正确</div>
+                </div>
+                <div class="stat-item">
+                    <span id="totalValue" class="stat-value">0</span>
+                    <div class="stat-label">总数</div>
+                </div>
+                <div class="stat-item">
+                    <span id="accuracyValue" class="stat-value">0%</span>
+                    <div class="stat-label">准确率</div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        // 游戏状态
+        const gameState = {
+            hanziData: {},
+            currentChar: '',
+            currentComponents: [],
+            shuffledComponents: [],
+            userAnswer: [],
+            score: 0,
+            correct: 0,
+            total: 0,
+            isLoading: false
+        };
+
+        // DOM 元素
+        const elements = {
+            charInput: document.getElementById('charInput'),
+            startBtn: document.getElementById('startBtn'),
+            randomBtn: document.getElementById('randomBtn'),
+            loading: document.getElementById('loading'),
+            message: document.getElementById('message'),
+            gameBoard: document.getElementById('gameBoard'),
+            targetChar: document.getElementById('targetChar'),
+            dropZone: document.getElementById('dropZone'),
+            componentGrid: document.getElementById('componentGrid'),
+            submitBtn: document.getElementById('submitBtn'),
+            resetBtn: document.getElementById('resetBtn'),
+            hintBtn: document.getElementById('hintBtn'),
+            scoreValue: document.getElementById('scoreValue'),
+            correctValue: document.getElementById('correctValue'),
+            totalValue: document.getElementById('totalValue'),
+            accuracyValue: document.getElementById('accuracyValue')
+        };
+
+        // 初始化游戏
+        async function initGame() {
+            showLoading(true);
+            try {
+                await loadHanziData();
+                showLoading(false);
+                bindEvents();
+                showMessage('游戏已准备就绪！请输入汉字或点击"随机选择"开始游戏。', 'success');
+            } catch (error) {
+                showLoading(false);
+                console.error('初始化失败:', error);
+                showMessage('加载数据失败，请刷新页面重试。', 'error');
+            }
+        }
+
+        // 加载汉字数据
+        async function loadHanziData() {
+            try {
+                const response = await fetch('汉字拆解结果.txt');
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                const text = await response.text();
+                gameState.hanziData = parseHanziData(text);
+                console.log(`成功加载 ${Object.keys(gameState.hanziData).length} 个汉字`);
+            } catch (error) {
+                console.warn('加载文件失败，使用备用数据:', error);
+                gameState.hanziData = getFallbackData();
+            }
+        }
+
+        // 解析汉字数据
+        function parseHanziData(content) {
+            const lines = content.split('\n');
+            const characters = {};
+            let parsedCount = 0;
+
+            lines.forEach((line, index) => {
+                try {
+                    const match = line.match(/\s*(\d+)→([^[]+)\[([^\]]+)\]/);
+                    if (match) {
+                        const char = match[2].trim();
+                        const componentsStr = match[3].trim();
+
+                        // 跳过无法拆解的字符
+                        if (componentsStr === '无法拆解') {
+                            return;
+                        }
+
+                        const components = componentsStr.split(',').map(c => c.trim()).filter(c => c.length > 0);
+
+                        if (char.length === 1 && components.length >= 2) {
+                            characters[char] = {
+                                components: components,
+                                difficulty: getDifficulty(components.length),
+                                originalLine: line.trim()
+                            };
+                            parsedCount++;
+                        }
+                    }
+                } catch (error) {
+                    console.warn(`解析第${index + 1}行失败:`, line, error);
+                }
+            });
+
+            return characters;
+        }
+
+        // 获取难度
+        function getDifficulty(componentCount) {
+            if (componentCount <= 3) return 'easy';
+            if (componentCount <= 5) return 'medium';
+            return 'hard';
+        }
+
+        // 备用数据
+        function getFallbackData() {
+            const fallbackData = {
+                '好': ['女', '子'],
+                '你': ['人', '尔'],
+                '他': ['人', '也'],
+                '她': ['女', '也'],
+                '们': ['人', '门'],
+                '想': ['相', '心'],
+                '看': ['手', '目'],
+                '说': ['言', '兑'],
+                '家': ['宀', '豕'],
+                '国': ['囗', '玉'],
+                '中': ['口', '丨'],
+                '人': ['丿', '乀'],
+                '大': ['一', '人'],
+                '小': ['八', '亅'],
+                '男': ['田', '力'],
+                '时': ['日', '寸'],
+                '学': ['小', '冖', '子'],
+                '工': ['二', '丨'],
+                '明': ['日', '月']
+            };
+
+            const converted = {};
+            for (const [char, components] of Object.entries(fallbackData)) {
+                converted[char] = {
+                    components: components,
+                    difficulty: getDifficulty(components.length),
+                    originalLine: `备用数据→${char} [${components.join(', ')}]`
+                };
+            }
+
+            return converted;
+        }
+
+        // 绑定事件
+        function bindEvents() {
+            console.log('绑定事件中...', elements.charInput);
+            
+            elements.startBtn.addEventListener('click', startGame);
+            elements.randomBtn.addEventListener('click', startRandomGame);
+            
+            // 为输入框添加多个事件监听器用于调试
+            elements.charInput.addEventListener('keypress', (e) => {
+                console.log('keypress事件:', e.key);
+                if (e.key === 'Enter') {
+                    startGame();
+                }
+            });
+            
+            elements.charInput.addEventListener('input', (e) => {
+                console.log('input事件:', e.target.value);
+                validateInput(e);
+            });
+            
+            elements.charInput.addEventListener('focus', () => {
+                console.log('输入框获得焦点');
+            });
+            
+            elements.charInput.addEventListener('click', () => {
+                console.log('输入框被点击');
+            });
+            
+            elements.submitBtn.addEventListener('click', submitAnswer);
+            elements.resetBtn.addEventListener('click', resetGame);
+            elements.hintBtn.addEventListener('click', showHint);
+            
+            console.log('事件绑定完成');
+        }
+
+        // 验证输入
+        function validateInput(e) {
+            console.log('validateInput被调用，当前值:', e.target.value);
+            const value = e.target.value;
+            
+            // 使用简单的方法：只在最后一个字符不是中文时才处理
+            if (value.length > 0) {
+                const lastChar = value[value.length - 1];
+                if (!/[\u4e00-\u9fff]/.test(lastChar)) {
+                    // 移除最后一个非中文字符
+                    e.target.value = value.slice(0, -1);
+                    console.log('过滤掉非中文字符，新值:', e.target.value);
+                }
+            }
+        }
+
+        // 开始游戏
+        function startGame() {
+            const char = elements.charInput.value.trim();
+            if (!char) {
+                showMessage('请输入一个汉字！', 'error');
+                return;
+            }
+
+            if (!gameState.hanziData[char]) {
+                showMessage('抱歉，这个汉字不在数据库中或无法拆解。请尝试其他汉字。', 'error');
+                return;
+            }
+
+            initRound(char);
+        }
+
+        // 随机开始游戏
+        function startRandomGame() {
+            const availableChars = Object.keys(gameState.hanziData);
+
+            if (availableChars.length === 0) {
+                showMessage('没有可用的汉字！', 'error');
+                return;
+            }
+
+            const randomChar = availableChars[Math.floor(Math.random() * availableChars.length)];
+            elements.charInput.value = randomChar;
+            initRound(randomChar);
+        }
+
+        // 初始化回合
+        function initRound(char) {
+            gameState.currentChar = char;
+            gameState.currentComponents = [...gameState.hanziData[char].components];
+            gameState.shuffledComponents = generateShuffledComponents();
+            gameState.userAnswer = [];
+
+            elements.targetChar.textContent = char;
+            elements.gameBoard.style.display = 'block';
+            
+            createDropZone();
+            createComponentGrid();
+            hideMessage();
+
+            console.log('当前汉字:', char);
+            console.log('正确答案:', gameState.currentComponents);
+        }
+
+        // 生成打乱的偏旁
+        function generateShuffledComponents() {
+            const correct = [...gameState.currentComponents];
+            return shuffleArray(correct);
+        }
+
+
+
+        // 打乱数组
+        function shuffleArray(array) {
+            const newArray = [...array];
+            for (let i = newArray.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+            }
+            return newArray;
+        }
+
+        // 创建拖拽区域
+        function createDropZone() {
+            const dropZone = elements.dropZone;
+            dropZone.innerHTML = '<h3>拖拽区域</h3>';
+
+            gameState.currentComponents.forEach((_, index) => {
+                const slot = document.createElement('div');
+                slot.className = 'component-slot';
+                slot.dataset.index = index;
+                slot.addEventListener('dragover', handleDragOver);
+                slot.addEventListener('drop', handleDrop);
+                slot.addEventListener('click', handleSlotClick);
+                dropZone.appendChild(slot);
+            });
+        }
+
+        // 创建偏旁网格
+        function createComponentGrid() {
+            const grid = elements.componentGrid;
+            grid.innerHTML = '';
+
+            gameState.shuffledComponents.forEach((component, index) => {
+                const item = document.createElement('div');
+                item.className = 'component-item';
+                item.textContent = component;
+                item.draggable = true;
+                item.dataset.component = component;
+                item.dataset.originalIndex = index;
+
+                item.addEventListener('dragstart', handleDragStart);
+                item.addEventListener('dragend', handleDragEnd);
+                item.addEventListener('click', handleComponentClick);
+
+                grid.appendChild(item);
+            });
+        }
+
+        // 拖拽事件处理
+        function handleDragStart(e) {
+            e.dataTransfer.setData('text/plain', e.target.dataset.component);
+            e.target.classList.add('dragging');
+        }
+
+        function handleDragEnd(e) {
+            e.target.classList.remove('dragging');
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.currentTarget.classList.add('drop-target');
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            const slot = e.currentTarget;
+            const component = e.dataTransfer.getData('text/plain');
+            const index = parseInt(slot.dataset.index);
+
+            slot.classList.remove('drop-target');
+            
+            if (slot.textContent && slot.classList.contains('filled')) {
+                // 如果位置已占用，归还原偏旁
+                returnComponentToGrid(slot.textContent);
+            }
+
+            slot.textContent = component;
+            slot.classList.add('filled');
+            gameState.userAnswer[index] = component;
+
+            // 从网格中移除该偏旁
+            removeComponentFromGrid(component);
+
+            console.log('当前用户答案:', gameState.userAnswer);
+        }
+
+        // 点击事件处理（移动端友好）
+        let selectedComponent = null;
+
+        function handleComponentClick(e) {
+            const component = e.target.dataset.component;
+            
+            if (selectedComponent) {
+                // 取消之前的选择
+                document.querySelectorAll('.component-item').forEach(item => {
+                    item.style.outline = '';
+                });
+            }
+
+            selectedComponent = component;
+            e.target.style.outline = '3px solid #ff6b6b';
+
+            // 高亮可放置的位置
+            document.querySelectorAll('.component-slot:not(.filled)').forEach(slot => {
+                slot.classList.add('drop-target');
+            });
+        }
+
+        function handleSlotClick(e) {
+            if (!selectedComponent) return;
+
+            const slot = e.currentTarget;
+            const index = parseInt(slot.dataset.index);
+
+            if (slot.classList.contains('filled')) {
+                // 归还原有偏旁
+                returnComponentToGrid(slot.textContent);
+            }
+
+            slot.textContent = selectedComponent;
+            slot.classList.add('filled');
+            gameState.userAnswer[index] = selectedComponent;
+
+            // 从网格中移除
+            removeComponentFromGrid(selectedComponent);
+
+            // 清除选择状态
+            document.querySelectorAll('.component-item').forEach(item => {
+                item.style.outline = '';
+            });
+            document.querySelectorAll('.component-slot').forEach(slot => {
+                slot.classList.remove('drop-target');
+            });
+            selectedComponent = null;
+        }
+
+        // 从网格中移除偏旁
+        function removeComponentFromGrid(component) {
+            const items = elements.componentGrid.querySelectorAll('.component-item');
+            items.forEach(item => {
+                if (item.dataset.component === component && item.style.display !== 'none') {
+                    item.style.display = 'none';
+                    return;
+                }
+            });
+        }
+
+        // 将偏旁返回网格
+        function returnComponentToGrid(component) {
+            const items = elements.componentGrid.querySelectorAll('.component-item');
+            items.forEach(item => {
+                if (item.dataset.component === component && item.style.display === 'none') {
+                    item.style.display = 'flex';
+                    return;
+                }
+            });
+        }
+
+        // 提交答案
+        function submitAnswer() {
+            if (gameState.userAnswer.length !== gameState.currentComponents.length) {
+                showMessage('请完成所有位置的拖拽！', 'error');
+                return;
+            }
+
+            const isCorrect = checkAnswer();
+            gameState.total++;
+
+            if (isCorrect) {
+                gameState.correct++;
+                gameState.score += 10;
+                showMessage('🎉 恭喜你！答案正确！', 'success');
+                
+                // 添加成功动画
+                elements.targetChar.style.animation = 'pulse 0.6s ease';
+                setTimeout(() => {
+                    elements.targetChar.style.animation = '';
+                }, 600);
+            } else {
+                showMessage(`❌ 答案错误！正确答案是：${gameState.currentComponents.join(' → ')}`, 'error');
+            }
+
+            updateStats();
+            
+            // 3秒后可以开始新游戏
+            setTimeout(() => {
+                showMessage('可以输入新的汉字继续游戏！', 'success');
+            }, 3000);
+        }
+
+        // 检查答案
+        function checkAnswer() {
+            // 过滤掉空位置
+            const filteredAnswer = gameState.userAnswer.filter(item => item);
+            return JSON.stringify(filteredAnswer) === JSON.stringify(gameState.currentComponents);
+        }
+
+        // 重置游戏
+        function resetGame() {
+            if (gameState.currentChar) {
+                initRound(gameState.currentChar);
+                showMessage('游戏已重置！', 'success');
+            }
+        }
+
+        // 显示提示
+        function showHint() {
+            if (gameState.currentComponents.length > 0) {
+                const firstComponent = gameState.currentComponents[0];
+                showMessage(`💡 提示：第一个偏旁是"${firstComponent}"`, 'success');
+                
+                // 高亮第一个位置
+                const firstSlot = elements.dropZone.querySelector('.component-slot[data-index="0"]');
+                if (firstSlot) {
+                    firstSlot.classList.add('drop-target');
+                    setTimeout(() => {
+                        firstSlot.classList.remove('drop-target');
+                    }, 3000);
+                }
+            }
+        }
+
+        // 更新统计
+        function updateStats() {
+            elements.scoreValue.textContent = gameState.score;
+            elements.correctValue.textContent = gameState.correct;
+            elements.totalValue.textContent = gameState.total;
+            
+            const accuracy = gameState.total > 0 ? ((gameState.correct / gameState.total) * 100).toFixed(1) : 0;
+            elements.accuracyValue.textContent = `${accuracy}%`;
+        }
+
+        // 显示消息
+        function showMessage(text, type = 'success') {
+            elements.message.textContent = text;
+            elements.message.className = `message ${type}`;
+            elements.message.style.display = 'block';
+
+            // 3秒后自动隐藏成功消息
+            if (type === 'success') {
+                setTimeout(hideMessage, 3000);
+            }
+        }
+
+        // 隐藏消息
+        function hideMessage() {
+            elements.message.style.display = 'none';
+        }
+
+        // 显示/隐藏加载状态
+        function showLoading(show) {
+            elements.loading.style.display = show ? 'block' : 'none';
+            gameState.isLoading = show;
+        }
+
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            console.log('DOM内容加载完成');
+            console.log('输入框元素:', document.getElementById('charInput'));
+            initGame();
+        });
+
+        // 添加键盘快捷键
+        document.addEventListener('keydown', (e) => {
+            // 只在非输入元素上处理快捷键
+            if (e.target.tagName !== 'INPUT') {
+                if (e.code === 'Space') {
+                    e.preventDefault();
+                    if (elements.gameBoard.style.display === 'block') {
+                        submitAnswer();
+                    }
+                } else if (e.code === 'KeyR' && e.ctrlKey) {
+                    e.preventDefault();
+                    resetGame();
+                }
+            }
+        });
+
+        // 添加触摸支持
+        let touchTarget = null;
+
+        document.addEventListener('touchstart', (e) => {
+            const target = e.target.closest('.component-item');
+            if (target) {
+                touchTarget = target;
+                target.style.transform = 'scale(1.1)';
+            }
+        });
+
+        document.addEventListener('touchend', (e) => {
+            if (touchTarget) {
+                touchTarget.style.transform = '';
+                
+                const slot = e.target.closest('.component-slot');
+                if (slot && !slot.classList.contains('filled')) {
+                    const component = touchTarget.dataset.component;
+                    const index = parseInt(slot.dataset.index);
+                    
+                    slot.textContent = component;
+                    slot.classList.add('filled');
+                    gameState.userAnswer[index] = component;
+                    removeComponentFromGrid(component);
+                }
+                
+                touchTarget = null;
+            }
+        });
+    </script>
+</body>
+</html>

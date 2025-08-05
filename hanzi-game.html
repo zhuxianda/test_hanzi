@@ -1,0 +1,1231 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>汉字拆解重组游戏</title>
+<style>
+  * {
+    box-sizing: border-box;
+  }
+  
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.6;
+    margin: 0;
+    padding: 20px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: #333;
+    min-height: 100vh;
+  }
+  
+  .container {
+    max-width: 1000px;
+    margin: auto;
+    background: rgba(255, 255, 255, 0.95);
+    padding: 30px;
+    border-radius: 20px;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+    backdrop-filter: blur(10px);
+  }
+  
+  h1 {
+    text-align: center;
+    color: #4a5568;
+    margin-bottom: 30px;
+    font-size: 2.5em;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+  }
+  
+  .game-controls {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin-bottom: 30px;
+    padding: 20px;
+    background: rgba(255,255,255,0.7);
+    border-radius: 15px;
+  }
+  
+  .control-group {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+  
+  .control-group label {
+    font-weight: bold;
+    color: #2d3748;
+  }
+  
+  select, input[type="number"] {
+    padding: 8px 12px;
+    border: 2px solid #e2e8f0;
+    border-radius: 8px;
+    font-size: 14px;
+    background: white;
+    transition: border-color 0.3s;
+  }
+  
+  select:focus, input:focus {
+    outline: none;
+    border-color: #667eea;
+  }
+  
+  .stats {
+    display: flex;
+    justify-content: space-around;
+    margin-bottom: 20px;
+    padding: 15px;
+    background: rgba(102, 126, 234, 0.1);
+    border-radius: 12px;
+  }
+  
+  .stat-item {
+    text-align: center;
+  }
+  
+  .stat-value {
+    font-size: 1.8em;
+    font-weight: bold;
+    color: #667eea;
+  }
+  
+  .stat-label {
+    font-size: 0.9em;
+    color: #666;
+  }
+  
+  #game-area {
+    margin-top: 20px;
+    padding: 30px;
+    border: 2px solid #e2e8f0;
+    border-radius: 15px;
+    background: linear-gradient(135deg, rgba(255,255,255,0.9) 0%, rgba(247,250,252,0.9) 100%);
+  }
+  
+  #target-char {
+    font-size: 6em;
+    text-align: center;
+    margin-bottom: 20px;
+    color: #667eea;
+    text-shadow: 3px 3px 6px rgba(0,0,0,0.1);
+    animation: pulse 2s infinite;
+  }
+  
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+  }
+  
+  .target-area {
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+    min-height: 120px;
+    padding: 20px;
+    border: 3px dashed #cbd5e0;
+    border-radius: 12px;
+    background: rgba(255,255,255,0.5);
+    margin: 20px 0;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  
+  .drop-slot {
+    width: 80px;
+    height: 80px;
+    border: 2px dashed #999;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255,255,255,0.8);
+    position: relative;
+    transition: all 0.3s;
+  }
+  
+  .drop-slot.drag-over {
+    border-color: #667eea;
+    background: rgba(102, 126, 234, 0.2);
+    transform: scale(1.05);
+  }
+  
+  .drop-slot.filled {
+    border-color: #48bb78;
+    background: rgba(72, 187, 120, 0.1);
+  }
+  
+  .drop-slot.correct {
+    border-color: #48bb78;
+    background: rgba(72, 187, 120, 0.2);
+    animation: correctPulse 0.5s;
+  }
+  
+  .drop-slot.incorrect {
+    border-color: #f56565;
+    background: rgba(245, 101, 101, 0.2);
+    animation: shake 0.5s;
+  }
+  
+  .slot-number {
+    position: absolute;
+    top: -10px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #667eea;
+    color: white;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.8em;
+    font-weight: bold;
+  }
+  
+  #components-container {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    min-height: 120px;
+    border: 3px dashed #cbd5e0;
+    padding: 15px;
+    margin: 15px 0;
+    border-radius: 12px;
+    background: rgba(255,255,255,0.5);
+    transition: all 0.3s;
+  }
+  
+  .component {
+    font-size: 2.5em;
+    padding: 15px;
+    margin: 8px;
+    cursor: grab;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    transition: all 0.3s;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+    user-select: none;
+  }
+  
+  .component:hover {
+    transform: translateY(-3px) scale(1.05);
+    box-shadow: 0 8px 16px rgba(0,0,0,0.3);
+  }
+  
+  .component:active {
+    cursor: grabbing;
+    transform: scale(0.95);
+  }
+  
+  .component.correct {
+    background: linear-gradient(135deg, #48bb78, #38a169);
+    animation: correctPulse 0.5s;
+  }
+  
+  .component.incorrect {
+    background: linear-gradient(135deg, #f56565, #e53e3e);
+    animation: shake 0.5s;
+  }
+
+  .component.in-slot {
+    font-size: 2em;
+    padding: 8px;
+    margin: 2px;
+    cursor: pointer;
+  }
+  
+  @keyframes correctPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.1); }
+  }
+  
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-5px); }
+    75% { transform: translateX(5px); }
+  }
+  
+  #message {
+    text-align: center;
+    margin: 20px 0;
+    font-weight: bold;
+    font-size: 1.2em;
+    min-height: 30px;
+  }
+  
+  .success {
+    color: #38a169;
+    animation: bounce 0.5s;
+  }
+  
+  .error {
+    color: #e53e3e;
+    animation: shake 0.5s;
+  }
+  
+  @keyframes bounce {
+    0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+    40% { transform: translateY(-10px); }
+    60% { transform: translateY(-5px); }
+  }
+  
+  #controls {
+    text-align: center;
+    margin-top: 30px;
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+    flex-wrap: wrap;
+  }
+  
+  button {
+    padding: 12px 24px;
+    font-size: 1.1em;
+    cursor: pointer;
+    border: none;
+    border-radius: 8px;
+    margin: 5px;
+    transition: all 0.3s;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  
+  .primary-btn {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+    box-shadow: 0 4px 8px rgba(102, 126, 234, 0.3);
+  }
+  
+  .primary-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 12px rgba(102, 126, 234, 0.4);
+  }
+  
+  .secondary-btn {
+    background: linear-gradient(135deg, #4fd1c7, #06b6d4);
+    color: white;
+    box-shadow: 0 4px 8px rgba(6, 182, 212, 0.3);
+  }
+  
+  .secondary-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 12px rgba(6, 182, 212, 0.4);
+  }
+  
+  button:disabled {
+    background: #a0aec0;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+  }
+
+  .difficulty-indicator {
+    text-align: center;
+    margin-bottom: 15px;
+  }
+  
+  .difficulty-stars {
+    color: #ffd700;
+    font-size: 1.5em;
+  }
+  
+  h2 {
+    text-align: center;
+    color: #4a5568;
+    margin: 25px 0 15px 0;
+    font-size: 1.5em;
+  }
+  
+  .loading {
+    text-align: center;
+    font-size: 1.2em;
+    color: #667eea;
+    margin: 20px 0;
+  }
+  
+  .char-info {
+    text-align: center;
+    margin-bottom: 15px;
+    font-size: 1.1em;
+    color: #666;
+  }
+  
+  @media (max-width: 768px) {
+    .container {
+      padding: 20px;
+    }
+    
+    h1 {
+      font-size: 2em;
+    }
+    
+    #target-char {
+      font-size: 4em;
+    }
+    
+    .component {
+      font-size: 2em;
+      padding: 12px;
+      margin: 5px;
+    }
+    
+    .drop-slot {
+      width: 60px;
+      height: 60px;
+    }
+    
+    .target-area {
+      gap: 10px;
+    }
+    
+    .game-controls {
+      flex-direction: column;
+      align-items: center;
+    }
+    
+    .stats {
+      flex-direction: column;
+      gap: 10px;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h1>🀄 汉字拆解重组游戏</h1>
+  
+  <div class="game-controls">
+    <div class="control-group">
+      <label for="difficulty">难度选择</label>
+      <select id="difficulty">
+        <option value="easy">简单 (2个组件)</option>
+        <option value="medium" selected>中等 (3个组件)</option>
+        <option value="hard">困难 (4+个组件)</option>
+      </select>
+    </div>
+  </div>
+  
+  <div class="stats">
+    <div class="stat-item">
+      <div class="stat-value" id="score">0</div>
+      <div class="stat-label">得分</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-value" id="correct-count">0</div>
+      <div class="stat-label">正确</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-value" id="streak">0</div>
+      <div class="stat-label">连击</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-value" id="total-chars">0</div>
+      <div class="stat-label">可用汉字</div>
+    </div>
+  </div>
+
+  <div id="game-area">
+    <div class="loading" id="loading">正在加载汉字数据...</div>
+    
+    <div id="game-content" style="display: none;">
+      <div class="difficulty-indicator">
+        <div class="difficulty-stars" id="difficulty-stars">★★</div>
+        <div class="char-info" id="char-info"></div>
+      </div>
+      
+      <div id="target-char">好</div>
+      
+      <h2>🎯 将组件按正确顺序拖拽到下方格子中</h2>
+      <div id="target-area" class="target-area"></div>
+      
+      <h2>🧩 可拖动的组件</h2>
+      <div id="components-container"></div>
+      
+      <div id="message"></div>
+      
+      <div id="controls">
+        <button id="check-btn" class="primary-btn">检查答案</button>
+        <button id="next-btn" class="secondary-btn">下一个</button>
+        <button id="shuffle-btn" class="secondary-btn">重新排列</button>
+        <button id="reset-btn" class="secondary-btn">重置游戏</button>
+        <button id="debug-btn" class="secondary-btn" style="display: none;">使用备用数据</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// 游戏状态管理
+const gameState = {
+  hanziData: {},
+  currentCharacter: '',
+  currentComponents: [],
+  correctAnswer: [],
+  userAnswer: [],
+  score: 0,
+  correctCount: 0,
+  streak: 0,
+  difficulty: 'medium',
+  availableChars: [],
+  currentIndex: 0,
+  isLoading: true
+};
+
+// DOM 元素引用
+const elements = {
+  loading: document.getElementById('loading'),
+  gameContent: document.getElementById('game-content'),
+  targetChar: document.getElementById('target-char'),
+  targetArea: document.getElementById('target-area'),
+  componentsContainer: document.getElementById('components-container'),
+  messageEl: document.getElementById('message'),
+  checkBtn: document.getElementById('check-btn'),
+  nextBtn: document.getElementById('next-btn'),
+  shuffleBtn: document.getElementById('shuffle-btn'),
+  resetBtn: document.getElementById('reset-btn'),
+  debugBtn: document.getElementById('debug-btn'),
+  difficultySelect: document.getElementById('difficulty'),
+  scoreEl: document.getElementById('score'),
+  correctCountEl: document.getElementById('correct-count'),
+  streakEl: document.getElementById('streak'),
+  totalCharsEl: document.getElementById('total-chars'),
+  difficultyStars: document.getElementById('difficulty-stars'),
+  charInfo: document.getElementById('char-info')
+};
+
+// 备用汉字数据（如果无法加载文件时使用）
+const fallbackData = {
+  '好': ['女', '子'],
+  '你': ['亻', '尔'],
+  '他': ['亻', '也'],
+  '她': ['女', '也'],
+  '们': ['亻', '门'],
+  '想': ['相', '心'],
+  '看': ['手', '目'],
+  '听': ['口', '德'],
+  '说': ['言', '兑'],
+  '读': ['言', '卖'],
+  '写': ['宀', '与'],
+  '学': ['⺍', '子'],
+  '习': ['白', '习'],
+  '工': ['一', '人'],
+  '作': ['亻', '乍'],
+  '吃': ['口', '乞'],
+  '喝': ['口', '曷'],
+  '买': ['乙', '头'],
+  '卖': ['十', '买'],
+  '开': ['一', '卅'],
+  '关': ['丷', '天'],
+  '走': ['土', '夭'],
+  '跑': ['足', '包'],
+  '来': ['一', '米'],
+  '去': ['土', '厶'],
+  '回': ['囗', '口'],
+  '家': ['宀', '豕'],
+  '国': ['囗', '王'],
+  '中': ['丨', '口'],
+  '人': ['丿', '丨'],
+  '大': ['一', '人'],
+  '小': ['亅', '八'],
+  '多': ['夕', '夕'],
+  '少': ['小', '丿'],
+  '男': ['田', '力'],
+  '女': ['丿', '女'],
+  '老': ['土', '匕'],
+  '少': ['小', '丿']
+};
+
+// 获取备用数据
+function getFallbackData() {
+  console.log('使用备用汉字数据...');
+  const convertedData = {};
+  for (const [char, components] of Object.entries(fallbackData)) {
+    convertedData[char] = {
+      components: components,
+      difficulty: getDifficulty(components.length),
+      originalLine: `备用数据→${char} [${components.join(', ')}]`
+    };
+  }
+  
+  console.log(`备用数据已转换，共 ${Object.keys(convertedData).length} 个汉字`);
+  return convertedData;
+}
+
+// 加载汉字拆解数据
+async function loadHanziData() {
+  showLoading('正在加载汉字数据...');
+  
+  try {
+    const response = await fetch('汉字拆解结果.txt');
+    
+    if (!response.ok) {
+      throw new Error(`HTTP错误: ${response.status}`);
+    }
+    
+    const text = await response.text();
+    if (!text || text.trim().length === 0) {
+      throw new Error('文件内容为空');
+    }
+    
+    const parsedData = parseHanziData(text);
+    
+    if (Object.keys(parsedData).length === 0) {
+      throw new Error('没有解析到有效的汉字数据');
+    }
+    
+    console.log(`从文件成功加载 ${Object.keys(parsedData).length} 个汉字`);
+    return parsedData;
+    
+  } catch (error) {
+    console.warn('加载汉字数据失败，使用备用数据:', error.message);
+    showLoading('文件加载失败，使用备用汉字数据...');
+    
+    // 使用备用数据
+    return getFallbackData();
+  }
+}
+
+// 解析汉字拆解数据
+function parseHanziData(content) {
+  const lines = content.split('\n');
+  const characters = {};
+  let parsedCount = 0;
+  
+  lines.forEach((line, index) => {
+    try {
+      // 匹配格式：序号→字符 [组件1, 组件2, ...]
+      const match = line.match(/\s*(\d+)→([^[]+)\[([^\]]+)\]/);
+      
+      if (match) {
+        const char = match[2].trim();
+        const componentsStr = match[3].trim();
+        
+        // 跳过无法拆解的字符
+        if (componentsStr === '无法拆解') {
+          return;
+        }
+        
+        const components = componentsStr.split(',').map(c => c.trim()).filter(c => c.length > 0);
+        
+        // 只保留有效的汉字（单个字符且有组件）
+        if (char.length === 1 && components.length >= 2) {
+          characters[char] = {
+            components: components,
+            difficulty: getDifficulty(components.length),
+            originalLine: line.trim()
+          };
+          parsedCount++;
+        }
+      }
+    } catch (error) {
+      console.warn(`解析第${index + 1}行失败:`, line, error);
+    }
+  });
+  
+  console.log(`成功解析 ${parsedCount} 个汉字`);
+  return characters;
+}
+
+// 根据组件数量确定难度
+function getDifficulty(componentCount) {
+  if (componentCount === 2) return 'easy';
+  if (componentCount === 3) return 'medium';
+  return 'hard';
+}
+
+// 根据难度筛选汉字
+function getCharactersByDifficulty() {
+  const difficulty = gameState.difficulty;
+  const filtered = Object.entries(gameState.hanziData).filter(([char, data]) => {
+    return data.difficulty === difficulty;
+  });
+  
+  return filtered.map(([char, data]) => char);
+}
+
+// 打乱数组
+function shuffleArray(array) {
+  const newArray = [...array];
+  for (let i = newArray.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+  }
+  return newArray;
+}
+
+// 开始新一轮游戏
+function startNewRound() {
+  try {
+    console.log('开始新一轮游戏...');
+    
+    const availableChars = getCharactersByDifficulty();
+    console.log(`当前难度 ${gameState.difficulty} 下有 ${availableChars.length} 个汉字可用`);
+    
+    if (availableChars.length === 0) {
+      showMessage('当前难度下没有可用的汉字，请切换难度', 'error');
+      return;
+    }
+    
+    // 选择汉字
+    gameState.currentCharacter = availableChars[gameState.currentIndex % availableChars.length];
+    const charData = gameState.hanziData[gameState.currentCharacter];
+    
+    if (!charData || !charData.components) {
+      console.error('汉字数据无效:', gameState.currentCharacter, charData);
+      showMessage('汉字数据错误，请重试', 'error');
+      return;
+    }
+    
+    gameState.correctAnswer = [...charData.components];
+    gameState.userAnswer = new Array(gameState.correctAnswer.length).fill(null);
+    
+    console.log(`当前汉字: ${gameState.currentCharacter}, 正确答案:`, gameState.correctAnswer);
+    
+    // 更新显示
+    console.log('更新显示...');
+    updateDisplay();
+    
+    console.log('创建放置槽...');
+    createDropSlots();
+    
+    console.log('创建组件...');
+    createComponents();
+    
+    clearMessage();
+    
+    // 验证组件是否成功创建
+    const slotsCount = elements.targetArea.children.length;
+    const componentsCount = elements.componentsContainer.children.length;
+    console.log(`已创建 ${slotsCount} 个放置槽，${componentsCount} 个组件`);
+    
+    if (slotsCount === 0 || componentsCount === 0) {
+      console.error('组件创建失败');
+      showMessage('界面创建失败，请重试', 'error');
+      addRetryButton();
+    }
+    
+  } catch (error) {
+    console.error('开始新游戏失败:', error);
+    showMessage(`游戏启动失败: ${error.message}`, 'error');
+    addRetryButton();
+  }
+}
+
+// 更新显示
+function updateDisplay() {
+  elements.targetChar.textContent = gameState.currentCharacter;
+  
+  // 更新难度星级
+  const componentCount = gameState.correctAnswer.length;
+  let stars = '';
+  for (let i = 0; i < componentCount; i++) {
+    stars += '★';
+  }
+  elements.difficultyStars.textContent = stars;
+  
+  // 更新汉字信息
+  elements.charInfo.textContent = `${componentCount} 个组件`;
+  
+  // 更新可用汉字总数
+  const availableCount = getCharactersByDifficulty().length;
+  elements.totalCharsEl.textContent = availableCount;
+}
+
+// 创建放置槽
+function createDropSlots() {
+  const targetArea = elements.targetArea;
+  targetArea.innerHTML = '';
+  
+  gameState.correctAnswer.forEach((component, index) => {
+    const slot = document.createElement('div');
+    slot.className = 'drop-slot';
+    slot.dataset.index = index;
+    
+    // 添加序号
+    const slotNumber = document.createElement('div');
+    slotNumber.className = 'slot-number';
+    slotNumber.textContent = index + 1;
+    slot.appendChild(slotNumber);
+    
+    // 添加拖拽事件
+    slot.addEventListener('dragover', handleDragOver);
+    slot.addEventListener('drop', handleDrop);
+    slot.addEventListener('dragleave', handleDragLeave);
+    
+    targetArea.appendChild(slot);
+  });
+}
+
+// 创建组件池
+function createComponents() {
+  const container = elements.componentsContainer;
+  container.innerHTML = '';
+  
+  // 获取正确组件
+  const allComponents = [...gameState.correctAnswer];
+  
+  // 根据难度添加干扰组件
+  if (gameState.difficulty === 'hard') {
+    const distractors = ['一', '丨', '丿', '丶', '乙', '亅', '丁', '七', '口', '日'];
+    const numDistractors = Math.min(3, Math.floor(allComponents.length));
+    
+    for (let i = 0; i < numDistractors; i++) {
+      const distractor = distractors[Math.floor(Math.random() * distractors.length)];
+      if (!allComponents.includes(distractor)) {
+        allComponents.push(distractor);
+      }
+    }
+  }
+  
+  // 打乱并创建组件
+  gameState.currentComponents = shuffleArray(allComponents);
+  gameState.currentComponents.forEach(component => {
+    const compEl = createComponentElement(component);
+    container.appendChild(compEl);
+  });
+}
+
+// 创建可拖拽组件元素
+function createComponentElement(component) {
+  const compEl = document.createElement('div');
+  compEl.className = 'component';
+  compEl.textContent = component;
+  compEl.draggable = true;
+  
+  compEl.addEventListener('dragstart', handleDragStart);
+  compEl.addEventListener('dragend', handleDragEnd);
+  
+  return compEl;
+}
+
+// 拖拽开始
+function handleDragStart(e) {
+  e.dataTransfer.setData('text/plain', e.target.textContent);
+  e.target.style.opacity = '0.5';
+}
+
+// 拖拽结束
+function handleDragEnd(e) {
+  e.target.style.opacity = '1';
+}
+
+// 拖拽悬停
+function handleDragOver(e) {
+  e.preventDefault();
+  e.currentTarget.classList.add('drag-over');
+}
+
+// 拖拽离开
+function handleDragLeave(e) {
+  e.currentTarget.classList.remove('drag-over');
+}
+
+// 放置处理
+function handleDrop(e) {
+  e.preventDefault();
+  const component = e.dataTransfer.getData('text/plain');
+  const slot = e.currentTarget;
+  const slotIndex = parseInt(slot.dataset.index);
+  
+  slot.classList.remove('drag-over');
+  
+  // 清空现有组件
+  const existingComponent = slot.querySelector('.component');
+  if (existingComponent) {
+    returnComponentToPool(existingComponent);
+  }
+  
+  // 添加新组件
+  const compEl = createComponentElement(component);
+  compEl.classList.add('in-slot');
+  compEl.addEventListener('click', () => returnComponentToPool(compEl));
+  
+  slot.appendChild(compEl);
+  slot.classList.add('filled');
+  
+  // 更新用户答案
+  gameState.userAnswer[slotIndex] = component;
+  
+  // 从组件池移除
+  removeComponentFromPool(component);
+  
+  console.log('放置组件:', component, '到位置:', slotIndex, '当前答案:', gameState.userAnswer);
+}
+
+// 将组件返回到组件池
+function returnComponentToPool(componentEl) {
+  const component = componentEl.textContent;
+  const slot = componentEl.parentElement;
+  const slotIndex = parseInt(slot.dataset.index);
+  
+  // 从槽位移除
+  componentEl.remove();
+  slot.classList.remove('filled');
+  gameState.userAnswer[slotIndex] = null;
+  
+  // 添加回组件池
+  const poolComponent = createComponentElement(component);
+  elements.componentsContainer.appendChild(poolComponent);
+  
+  console.log('返回组件:', component, '当前答案:', gameState.userAnswer);
+}
+
+// 从组件池移除组件
+function removeComponentFromPool(component) {
+  const componentEls = elements.componentsContainer.querySelectorAll('.component');
+  for (let el of componentEls) {
+    if (el.textContent === component && !el.classList.contains('in-slot')) {
+      el.remove();
+      break;
+    }
+  }
+}
+
+// 检查答案
+function checkAnswer() {
+  const isComplete = gameState.userAnswer.every(comp => comp !== null);
+  
+  if (!isComplete) {
+    showMessage('请先填满所有位置', 'error');
+    return;
+  }
+  
+  const isCorrect = gameState.userAnswer.every((comp, index) => comp === gameState.correctAnswer[index]);
+  
+  if (isCorrect) {
+    handleCorrectAnswer();
+  } else {
+    handleIncorrectAnswer();
+  }
+  
+  // 视觉反馈
+  updateSlotFeedback(isCorrect);
+}
+
+// 更新槽位视觉反馈
+function updateSlotFeedback(isCorrect) {
+  const slots = elements.targetArea.querySelectorAll('.drop-slot');
+  slots.forEach((slot, index) => {
+    slot.classList.remove('correct', 'incorrect');
+    if (isCorrect) {
+      slot.classList.add('correct');
+    } else {
+      const userComp = gameState.userAnswer[index];
+      const correctComp = gameState.correctAnswer[index];
+      if (userComp !== correctComp) {
+        slot.classList.add('incorrect');
+      } else {
+        slot.classList.add('correct');
+      }
+    }
+  });
+  
+  // 2秒后清除反馈
+  setTimeout(() => {
+    slots.forEach(slot => {
+      slot.classList.remove('correct', 'incorrect');
+    });
+  }, 2000);
+}
+
+// 处理正确答案
+function handleCorrectAnswer() {
+  gameState.correctCount++;
+  gameState.streak++;
+  
+  // 计算得分
+  let points = 10;
+  if (gameState.difficulty === 'medium') points = 15;
+  if (gameState.difficulty === 'hard') points = 20;
+  if (gameState.streak > 1) points += Math.min(gameState.streak - 1, 5) * 2;
+  
+  gameState.score += points;
+  
+  showMessage(`🎉 正确！+${points}分 (连击${gameState.streak})`, 'success');
+  elements.checkBtn.disabled = true;
+  
+  updateStats();
+  
+  // 2秒后自动下一题
+  setTimeout(() => {
+    nextCharacter();
+  }, 2000);
+}
+
+// 处理错误答案
+function handleIncorrectAnswer() {
+  gameState.streak = 0;
+  
+  // 显示正确答案提示
+  const correctSequence = gameState.correctAnswer.join(' → ');
+  showMessage(`❌ 不正确！正确顺序是：${correctSequence}`, 'error');
+  
+  updateStats();
+}
+
+// 下一题
+function nextCharacter() {
+  gameState.currentIndex++;
+  elements.checkBtn.disabled = false;
+  startNewRound();
+}
+
+// 重新排列组件
+function shuffleComponents() {
+  const components = Array.from(elements.componentsContainer.children);
+  const componentTexts = components.map(comp => comp.textContent);
+  const shuffled = shuffleArray(componentTexts);
+  
+  elements.componentsContainer.innerHTML = '';
+  shuffled.forEach(text => {
+    const compEl = createComponentElement(text);
+    elements.componentsContainer.appendChild(compEl);
+  });
+  
+  showMessage('🔀 组件已重新排列', 'success');
+  setTimeout(clearMessage, 1500);
+}
+
+// 重置游戏
+function resetGame() {
+  gameState.score = 0;
+  gameState.correctCount = 0;
+  gameState.streak = 0;
+  gameState.currentIndex = 0;
+  
+  updateStats();
+  startNewRound();
+  showMessage('🔄 游戏已重置', 'success');
+  setTimeout(clearMessage, 1500);
+}
+
+// 更新难度
+function updateDifficulty() {
+  gameState.difficulty = elements.difficultySelect.value;
+  gameState.currentIndex = 0;
+  startNewRound();
+  
+  const difficultyName = {
+    'easy': '简单',
+    'medium': '中等', 
+    'hard': '困难'
+  }[gameState.difficulty];
+  
+  showMessage(`🎯 难度已切换到：${difficultyName}`, 'success');
+  setTimeout(clearMessage, 1500);
+}
+
+// 更新统计显示
+function updateStats() {
+  elements.scoreEl.textContent = gameState.score;
+  elements.correctCountEl.textContent = gameState.correctCount;
+  elements.streakEl.textContent = gameState.streak;
+}
+
+// 显示消息
+function showMessage(text, type) {
+  elements.messageEl.textContent = text;
+  elements.messageEl.className = type;
+}
+
+// 清空消息
+function clearMessage() {
+  elements.messageEl.textContent = '';
+  elements.messageEl.className = '';
+}
+
+// 显示加载状态
+function showLoading(text) {
+  elements.loading.textContent = text;
+}
+
+// 隐藏加载状态，显示游戏内容
+function hideLoading() {
+  elements.loading.style.display = 'none';
+  elements.gameContent.style.display = 'block';
+  gameState.isLoading = false;
+}
+
+// 强制使用备用数据重新开始游戏
+function forceUseFallbackData() {
+  console.log('强制使用备用数据重新开始游戏');
+  gameState.hanziData = getFallbackData();
+  gameState.score = 0;
+  gameState.correctCount = 0;
+  gameState.streak = 0;
+  gameState.currentIndex = 0;
+  
+  updateStats();
+  hideLoading();
+  startNewRound();
+  
+  elements.debugBtn.style.display = 'none';
+  showMessage('🎮 使用备用数据开始游戏！', 'success');
+  setTimeout(clearMessage, 2000);
+}
+
+// 设置事件监听器
+function setupEventListeners() {
+  elements.checkBtn.addEventListener('click', checkAnswer);
+  elements.nextBtn.addEventListener('click', nextCharacter);
+  elements.shuffleBtn.addEventListener('click', shuffleComponents);
+  elements.resetBtn.addEventListener('click', resetGame);
+  elements.debugBtn.addEventListener('click', forceUseFallbackData);
+  elements.difficultySelect.addEventListener('change', updateDifficulty);
+}
+
+// 验证DOM元素
+function validateElements() {
+  console.log('验证DOM元素...');
+  for (const [key, element] of Object.entries(elements)) {
+    if (!element) {
+      console.error(`DOM元素未找到: ${key}`);
+      return false;
+    }
+  }
+  console.log('所有DOM元素验证通过');
+  return true;
+}
+
+// 游戏初始化
+async function initGame() {
+  try {
+    console.log('开始初始化游戏...');
+    
+    // 验证DOM元素
+    if (!validateElements()) {
+      throw new Error('DOM元素验证失败');
+    }
+    
+    // 加载汉字数据
+    console.log('正在加载汉字数据...');
+    gameState.hanziData = await loadHanziData();
+    const totalChars = Object.keys(gameState.hanziData).length;
+    console.log(`成功加载 ${totalChars} 个汉字`);
+    
+    if (totalChars === 0) {
+      throw new Error('没有可用的汉字数据');
+    }
+    
+    // 设置事件监听器
+    console.log('设置事件监听器...');
+    setupEventListeners();
+    
+    // 更新统计
+    console.log('更新统计...');
+    updateStats();
+    
+    // 隐藏加载状态，显示游戏内容
+    console.log('显示游戏内容...');
+    hideLoading();
+    
+    // 开始第一轮
+    console.log('开始第一轮游戏...');
+    startNewRound();
+    
+    showMessage(`🎮 游戏开始！共加载了 ${totalChars} 个汉字`, 'success');
+    setTimeout(clearMessage, 3000);
+    
+  } catch (error) {
+    console.error('游戏初始化失败:', error);
+    showLoading(`游戏初始化失败: ${error.message}`);
+    elements.loading.style.color = '#e53e3e';
+    
+    // 添加重试按钮
+    addRetryButton();
+  }
+}
+
+// 添加重试按钮和调试选项
+function addRetryButton() {
+  if (document.getElementById('retry-btn')) return; // 避免重复添加
+  
+  const buttonContainer = document.createElement('div');
+  buttonContainer.id = 'error-buttons';
+  buttonContainer.style.textAlign = 'center';
+  buttonContainer.style.marginTop = '20px';
+  
+  const retryBtn = document.createElement('button');
+  retryBtn.id = 'retry-btn';
+  retryBtn.className = 'primary-btn';
+  retryBtn.textContent = '重试加载';
+  retryBtn.style.margin = '5px';
+  retryBtn.onclick = () => {
+    buttonContainer.remove();
+    initGame();
+  };
+  
+  const fallbackBtn = document.createElement('button');
+  fallbackBtn.id = 'fallback-btn';
+  fallbackBtn.className = 'secondary-btn';
+  fallbackBtn.textContent = '使用备用数据';
+  fallbackBtn.style.margin = '5px';
+  fallbackBtn.onclick = () => {
+    buttonContainer.remove();
+    forceUseFallbackData();
+  };
+  
+  buttonContainer.appendChild(retryBtn);
+  buttonContainer.appendChild(fallbackBtn);
+  elements.loading.parentElement.appendChild(buttonContainer);
+}
+
+// 页面加载完成后启动游戏
+document.addEventListener('DOMContentLoaded', () => {
+  console.log('DOM内容已加载');
+  
+  // 等待一小段时间确保所有元素都已渲染
+  setTimeout(() => {
+    console.log('开始初始化游戏...');
+    initGame();
+  }, 100);
+});
+
+// 添加键盘快捷键支持
+document.addEventListener('keydown', (e) => {
+  if (gameState.isLoading) return;
+  
+  switch(e.key) {
+    case 'Enter':
+      if (!elements.checkBtn.disabled) {
+        checkAnswer();
+      }
+      break;
+    case ' ':
+      e.preventDefault();
+      nextCharacter();
+      break;
+    case 'r':
+    case 'R':
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault();
+        shuffleComponents();
+      }
+      break;
+  }
+});
+
+// 添加全局错误处理
+window.addEventListener('error', (event) => {
+  console.error('全局错误:', event.error);
+  if (gameState.isLoading) {
+    showLoading(`发生错误: ${event.error.message}`);
+    elements.loading.style.color = '#e53e3e';
+    addRetryButton();
+  }
+});
+
+console.log('汉字拆解重组游戏脚本已加载完成');
+</script>
+
+</body>
+</html>
